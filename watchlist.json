@@ -1,0 +1,18 @@
+{
+  "_help": [
+    "all_games: a digest of any in-stock PS4/PS5 listing that hits a new all-time low.",
+    "  min_drop_pct = how far below its previous low it must fall.",
+    "items: specific games. 'match' = words that must all be in the title (case-insensitive),",
+    "  or 'id' = exact GameLoot product id. Optional: platform (PS4/PS5), condition (New/Pre-owned),",
+    "  target = alert when in-stock price <= target. Items alert on any new low, with no minimums."
+  ],
+  "all_games": {
+    "enabled": true,
+    "min_drop_pct": 5,
+    "platforms": [
+      "PS4",
+      "PS5"
+    ]
+  },
+  "items": []
+}

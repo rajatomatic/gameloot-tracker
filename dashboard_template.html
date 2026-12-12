@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameLoot Price Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--accent:#2563eb;--good:#059669;--goodbg:#ecfdf5;--bad:#dc2626;--warn:#b45309;--chip:#eef2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaee;--mute:#9aa3b2;--line:#262b35;--accent:#60a5fa;--good:#34d399;--goodbg:#0f2a22;--bad:#f87171;--warn:#fbbf24;--chip:#1e2533}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:20px 24px 8px;max-width:1280px;margin:auto}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px}
+main{max-width:1280px;margin:auto;padding:8px 24px 40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.kpi b{display:block;font-size:22px}
+.kpi span{color:var(--mute);font-size:12px}
+.kpi.on{outline:2px solid var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.bar input[type=search]{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select{padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+label.ck{display:flex;gap:5px;align-items:center;color:var(--mute);white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--card);position:sticky;top:0;cursor:pointer;user-select:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}tr.row:hover{background:var(--chip)}
+.thumb{width:34px;height:42px;object-fit:cover;border-radius:4px;background:var(--line)}
+.nm{font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--chip);color:var(--mute);margin-right:4px}
+.low{color:var(--good);font-weight:700}
+.lowbadge{font-size:11px;background:var(--goodbg);color:var(--good);padding:1px 6px;border-radius:999px;font-weight:600}
+.up{color:var(--bad)}.down{color:var(--good)}
+.oos{color:var(--mute)}
+.star{color:var(--warn)}
+.more{display:block;margin:12px auto;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+#detail{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#detail .box{background:var(--card);border-radius:12px;max-width:820px;width:100%;padding:18px 20px;max-height:92vh;overflow:auto}
+.dh{display:flex;gap:14px;align-items:flex-start}
+.dh img{width:70px;height:88px;object-fit:cover;border-radius:6px}
+.close{margin-left:auto;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.stats span{display:block;color:var(--mute);font-size:11px}
+.btn{display:inline-block;padding:7px 12px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;border:0;cursor:pointer;font-size:13px}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+@media (max-width:760px){.hide-sm{display:none}main,header{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>GameLoot PS4 / PS5 Price Tracker</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search a game, e.g. spider-man">
+    <select id="pl"><option value="">PS4 + PS5</option><option>PS5</option><option>PS4</option></select>
+    <select id="cond"><option value="">Any condition</option><option>New</option><option>Pre-owned</option></select>
+    <select id="sort">
+      <option value="vslow">Closest to lowest price</option>
+      <option value="off">Biggest discount vs MRP</option>
+      <option value="drop">Recent price drop</option>
+      <option value="pa">Price: low to high</option>
+      <option value="pd">Price: high to low</option>
+      <option value="name">Name</option>
+    </select>
+    <label class="ck"><input type="checkbox" id="stock" checked> In stock only</label>
+  </div>
+  <table>
+    <thead><tr>
+      <th class="hide-sm"></th><th>Game</th><th class="num">Price</th><th class="num hide-sm">MRP</th>
+      <th class="num">Lowest seen</th><th class="num hide-sm">vs lowest</th><th class="hide-sm">Trend</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <button class="more" id="more">Show more</button>
+  <p class="note">"Lowest seen" counts only days the listing was in stock. History begins the day tracking started, so lows become meaningful after a few weeks. New and pre-owned are separate listings; the detail view shows both together.</p>
+</main>
+<div id="detail"><div class="box" id="dbox"></div></div>
+<script>
+const D=__DATA__;
+const P=D.products, LAST=D.last;
+const ms=t=>new Date(t.replace(' ','T')+':00+05:30').getTime();
+const T0=D.first?ms(D.first):0, tms=n=>T0+n*9e5, slotOf=t=>Math.round((ms(t)-T0)/9e5);
+const fmtMs=v=>new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const rs=n=>n==null?'–':'₹'+Number(n).toLocaleString('en-IN');
+const fmtD=s=>s?new Date(s.slice(0,10)+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'}):'–';
+const fmtT=s=>s.length>10?fmtD(s)+' '+s.slice(11,16):fmtD(s);
+const today=LAST;
+P.forEach(p=>{
+  p.off=p.regular&&p.regular>p.price?Math.round((1-p.price/p.regular)*100):0;
+  p.vs=p.low?Math.round((p.price/p.low-1)*100):0;
+  p.atLow=p.in_stock&&p.price<=p.low&&p.days>1;
+  p.dropToday=!!p.changed&&p.changed.slice(0,10)===today.slice(0,10)&&p.prev_price!=null&&p.price<p.prev_price;
+  p.gone=p.ls!==today;
+  p.q=(p.n+' '+p.pl+' '+p.c).toLowerCase();
+});
+document.getElementById('sub').textContent=`Updated ${D.generated} · ${D.ndays} day(s) of history since ${fmtD(D.first)} · last check ${fmtT(today)} · ${P.filter(p=>!p.gone).length.toLocaleString()} listings`;
+
+let view='all', limit=150;
+const views={
+  all:{t:'All listings',f:p=>true},
+  low:{t:'In stock at lowest price',f:p=>p.atLow},
+  drop:{t:'Price dropped today',f:p=>p.dropToday&&p.in_stock},
+  sale:{t:'In stock, 30%+ off MRP',f:p=>p.in_stock&&p.off>=30},
+  watch:{t:'Your watchlist',f:p=>p.w},
+};
+function kpis(){
+  const el=document.getElementById('kpis');el.innerHTML='';
+  for(const [k,v] of Object.entries(views)){
+    const n=P.filter(p=>!p.gone&&v.f(p)).length;
+    const d=document.createElement('div');d.className='kpi'+(view===k?' on':'');
+    d.innerHTML=`<b>${n.toLocaleString()}</b><span>${v.t}</span>`;
+    d.onclick=()=>{view=k;limit=150;if(k==='watch')document.getElementById('stock').checked=false;render();};
+    el.appendChild(d);
+  }
+}
+function spark(p){
+  const pts=p.h.filter(q=>q[1]!=null).map(q=>[tms(q[0]),q[1]]);
+  if(!pts.length)return '<span class="oos">–</span>';
+  pts.push([ms(p.ls),p.price]);
+  if(pts.length<3&&pts[0][1]===p.price)return '<span class="oos">–</span>';
+  const x0=pts[0][0],x1=Math.max(pts[pts.length-1][0],x0+1);
+  const ys=pts.map(q=>q[1]),lo=Math.min(...ys),hi=Math.max(...ys),W=90,H=24;
+  const X=i=>((i-x0)/(x1-x0))*W, Y=v=>hi===lo?H/2:H-2-((v-lo)/(hi-lo))*(H-4);
+  let d='';pts.forEach((q,i)=>{d+=(i?`H${X(q[0]).toFixed(1)}V`:`M${X(q[0]).toFixed(1)},`)+Y(q[1]).toFixed(1);});
+  d+=`H${W}`;
+  return `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>`;
+}
+function render(){
+  kpis();
+  const q=document.getElementById('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const pl=document.getElementById('pl').value, cond=document.getElementById('cond').value;
+  const stock=document.getElementById('stock').checked, sort=document.getElementById('sort').value;
+  let r=P.filter(p=>!p.gone&&views[view].f(p)&&(!pl||p.pl===pl)&&(!cond||p.c===cond)&&(!stock||p.in_stock)&&q.every(w=>p.q.includes(w)));
+  const S={vslow:(a,b)=>a.vs-b.vs||b.off-a.off,off:(a,b)=>b.off-a.off,drop:(a,b)=>((b.prev_price||b.price)-b.price)-((a.prev_price||a.price)-a.price),pa:(a,b)=>a.price-b.price,pd:(a,b)=>b.price-a.price,name:(a,b)=>a.n.localeCompare(b.n)};
+  r.sort(S[sort]);
+  const tb=document.getElementById('tb');
+  tb.innerHTML=r.slice(0,limit).map(p=>{
+    const chg=p.prev_price!=null&&p.changed?`<div class="${p.price<p.prev_price?'down':'up'}" style="font-size:11px">${p.price<p.prev_price?'▼':'▲'} from ${rs(p.prev_price)} · ${fmtD(p.changed)}</div>`:'';
+    return `<tr class="row" data-id="${p.id}">
+      <td class="hide-sm">${p.img?`<img class="thumb" loading="lazy" src="${p.img}">`:''}</td>
+      <td><div class="nm">${p.w?'<span class="star">★</span> ':''}${p.n}</div>
+        <span class="tag">${p.pl}</span><span class="tag">${p.c}</span>${p.in_stock?'':'<span class="tag">Out of stock</span>'}${p.atLow?'<span class="lowbadge">Lowest price</span>':''}</td>
+      <td class="num"><b>${rs(p.price)}</b>${chg}</td>
+      <td class="num hide-sm">${p.regular&&p.regular>p.price?`<s class="oos">${rs(p.regular)}</s><div class="down" style="font-size:11px">${p.off}% off</div>`:rs(p.regular)}</td>
+      <td class="num"><span class="${p.atLow?'low':''}">${rs(p.low)}</span><div class="oos" style="font-size:11px">${fmtD(p.low_date)}</div></td>
+      <td class="num hide-sm">${p.vs<=0?'<span class="low">at low</span>':`<span class="up">+${p.vs}%</span>`}</td>
+      <td class="hide-sm">${spark(p)}</td></tr>`;}).join('')||`<tr><td colspan="7" class="oos" style="padding:24px;text-align:center">Nothing matches.</td></tr>`;
+  const more=document.getElementById('more');more.style.display=r.length>limit?'block':'none';more.textContent=`Show more (${(r.length-limit).toLocaleString()} left)`;
+  tb.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>openDetail(+tr.dataset.id));
+}
+let chart;
+function series(p,labels){
+  // step through change points: price where in stock, gap (null) when out of stock or delisted
+  const out=[];let k=-1;
+  for(const t of labels){while(k+1<p.h.length&&p.h[k+1][0]<=t)k++;out.push(k<0||p.h[k][2]!==1?null:p.h[k][1]);}
+  return out;
+}
+function openDetail(id){
+  const p=P.find(x=>x.id===id);
+  const sib=P.filter(x=>x.b===p.b&&x.id!==id);
+  const watchSnippet=JSON.stringify({id:p.id,match:p.b,platform:p.pl,condition:p.c,target:Math.round(p.low*0.95/50)*50});
+  document.getElementById('dbox').innerHTML=`
+   <div class="dh">${p.img?`<img src="${p.img}">`:''}<div><div class="nm" style="font-size:17px">${p.n}</div>
+     <span class="tag">${p.pl}</span><span class="tag">${p.c}</span>${p.in_stock?'<span class="tag">In stock</span>':'<span class="tag">Out of stock</span>'}${p.atLow?'<span class="lowbadge">At lowest price</span>':''}</div>
+     <button class="close" onclick="closeD()">×</button></div>
+   <div class="stats">
+     <div><span>Now</span><b>${rs(p.price)}</b></div><div><span>MRP</span>${rs(p.regular)}</div>
+     <div><span>Lowest seen</span><b class="low">${rs(p.low)}</b><div class="oos" style="font-size:11px">${fmtD(p.low_date)}</div></div>
+     <div><span>Highest seen</span>${rs(p.high)}</div><div><span>Tracked</span>${p.days} day${p.days>1?'s':''}</div>
+   </div>
+   <canvas id="ch" height="110"></canvas>
+   ${sib.length?`<div class="note">Also plotted: ${sib.map(s=>`${s.pl} ${s.c} (${rs(s.price)}${s.in_stock?'':', out of stock'})`).join(' · ')}</div>`:''}
+   <div class="note">Gaps mean that listing was out of stock or not listed.</div>
+   <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+     <a class="btn" href="${p.u}" target="_blank" rel="noopener">Open on GameLoot</a>
+     <button class="btn ghost" id="cp">Copy watchlist entry</button>
+   </div>
+   <div class="note" id="cpn"></div>`;
+  document.getElementById('cp').onclick=()=>{navigator.clipboard?.writeText(watchSnippet+',');document.getElementById('cpn').textContent='Copied. Paste it into the "items" list in watchlist.json (target is set ~5% under the lowest seen; edit as you like).';};
+  document.getElementById('detail').style.display='flex';
+  const cs=getComputedStyle(document.documentElement);
+  const colors=[cs.getPropertyValue('--accent').trim(),'#f59e0b','#8b5cf6','#10b981'];
+  const plotted=[p,...sib].slice(0,4);
+  const labels=[...new Set([...plotted.flatMap(x=>x.h.map(q=>q[0])),slotOf(LAST)])].sort((a,b)=>a-b);
+  const ds=plotted.map((x,i)=>({label:`${x.pl} ${x.c}`,data:series(x,labels).map((y,j)=>({x:labels[j],y})),stepped:true,spanGaps:false,borderColor:colors[i],backgroundColor:colors[i],pointRadius:labels.length<60?2:0,borderWidth:i?1.5:2.5}));
+  if(chart)chart.destroy();
+  if(window.Chart){chart=new Chart(document.getElementById('ch'),{type:'line',data:{datasets:ds},
+    options:{interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{title:c=>fmtMs(tms(c[0].raw.x)),label:c=>`${c.dataset.label}: ${c.raw.y==null?'out of stock':rs(c.raw.y)}`}},legend:{labels:{color:cs.getPropertyValue('--mute')}}},
+    scales:{y:{ticks:{callback:v=>rs(v),color:cs.getPropertyValue('--mute')},grid:{color:cs.getPropertyValue('--line')}},x:{type:'linear',ticks:{color:cs.getPropertyValue('--mute'),maxTicksLimit:8,callback:v=>fmtMs(tms(v))},grid:{display:false}}}}});}
+}
+function closeD(){document.getElementById('detail').style.display='none';}
+document.getElementById('detail').onclick=e=>{if(e.target.id==='detail')closeD();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD();});
+['q','pl','cond','sort','stock'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{limit=150;render();}));
+document.getElementById('more').onclick=()=>{limit+=150;render();};
+render();
+</script>
+</body>
+</html>
